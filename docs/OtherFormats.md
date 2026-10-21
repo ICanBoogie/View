@@ -1,27 +1,28 @@
 # Other formats
 
-Views render HTML by default, the response has the `text/html; charset=utf-8` content type. Use
-`content_type` to render something else, such as an RSS feed:
+Views render HTML by default, the response has the `text/html; charset=utf-8` content type. Set
+`content_type` on the view to render something else, such as an RSS feed:
 
 ```php
 <?php
 
 use ICanBoogie\Routing\Attribute\Get;
 use ICanBoogie\View\View;
+use ICanBoogie\View\ViewConfigurator;
 
 #[Get('/articles.rss')]
 public function feed(): View
 {
-    return $this->view(
+    return $this->view_provider->view(
+        $this,
         content: $this->articles->latest(10),
-        template: 'articles/feed',
-        layout: 'feed',
-        content_type: 'application/rss+xml; charset=utf-8',
+        configure: fn(ViewConfigurator $c) => $c
+            ->template('articles/feed')
+            ->layout('feed')
+            ->content_type('application/rss+xml; charset=utf-8'),
     );
 }
 ```
-
-The content type can also be set on the view, `$view->content_type = 'application/rss+xml'`.
 
 For JSON, a view isn't needed, return a response directly:
 

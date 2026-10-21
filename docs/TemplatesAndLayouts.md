@@ -16,7 +16,8 @@ All templates receive the `content` and `view` locals, along with the locals of 
 
 The template is resolved when the view is turned into a response:
 
-1. The `template` of the view, if it was set e.g. with `view(template: 'articles/overview')`.
+1. The `template` of the view, if it was set e.g. with
+   `view($this, configure: fn(ViewConfigurator $c) => $c->template('articles/overview'))`.
 2. The action of the route, where the separator is replaced by `/`: `articles:show` gives
    `articles/show`.
 
@@ -35,14 +36,18 @@ The layout is resolved when the view is turned into a response:
 
 To use another strategy, implement `LayoutResolver`, the route is its only argument.
 
-Set `layout` to override the layout of an action:
+Set `layout` on the view to override the layout of an action:
 
 ```php
 <?php
 
 public function dashboard(): View
 {
-    return $this->view(content: $this->stats(), layout: 'admin');
+    return $this->view_provider->view(
+        $this,
+        content: $this->stats(),
+        configure: fn(ViewConfigurator $c) => $c->layout('admin'),
+    );
 }
 ```
 

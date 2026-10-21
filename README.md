@@ -30,14 +30,11 @@ route when the view is turned into a response.
 namespace App\Articles;
 
 use ICanBoogie\Routing\Attribute\Get;
-use ICanBoogie\View\ViewTrait;
 use ICanBoogie\View\View;
 use ICanBoogie\View\ViewProvider;
 
 final class ArticleController
 {
-    use ViewTrait;
-
     public function __construct(
         private readonly ViewProvider $view_provider,
         private readonly ArticleRepository $articles,
@@ -47,7 +44,8 @@ final class ArticleController
     #[Get('/articles')]
     public function list(): View
     {
-        return $this->view(
+        return $this->view_provider->view(
+            $this,
             content: $this->articles->latest(10),
             locals: [ 'title' => "Last ten articles" ],
         );

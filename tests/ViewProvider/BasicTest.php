@@ -11,6 +11,7 @@ use ICanBoogie\Render\TemplateNotFound;
 use ICanBoogie\Routing\Route;
 use ICanBoogie\View\LayoutResolver;
 use ICanBoogie\View\View;
+use ICanBoogie\View\ViewConfigurator;
 use ICanBoogie\View\ViewProvider\Basic;
 use Test\ICanBoogie\View\Acme\ArticlesController;
 use Test\ICanBoogie\View\Acme\PagesController;
@@ -108,6 +109,35 @@ final class BasicTest extends TestCase
         $view->template = 'mytemplate';
         $view->layout = 'mylayout';
         $view->into_response($request);
+    }
+
+    public function test_configured_template_and_layout_win_over_route_resolution(): void
+    {
+        $this->renderer
+            ->expects($this->once())
+            ->method('render')
+            ->with(
+                null,
+                $this->callback(function (RenderOptions $o) {
+                    $this->assertSame('mytemplate', $o->template);
+                    $this->assertSame('mylayout', $o->layout);
+
+                    return true;
+                })
+            )
+            ->willReturn('');
+
+        $request = Request::from('/');
+        $request->context->add(new Route('/', 'articles:show'));
+
+        $view = $this->makeSUT()->view(
+            $this,
+            configure: fn(ViewConfigurator $c) => $c->template('mytemplate')->layout('mylayout'),
+        );
+        $view->into_response($request);
+
+        $this->assertSame('mytemplate', $view->template);
+        $this->assertSame('mylayout', $view->layout);
     }
 
     #[AllowMockObjectsWithoutExpectations]

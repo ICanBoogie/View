@@ -2,11 +2,13 @@
 
 namespace ICanBoogie\View\ViewProvider;
 
+use Closure;
 use ICanBoogie\HTTP\Request;
 use ICanBoogie\Render\Renderer;
 use ICanBoogie\Routing\Route;
 use ICanBoogie\View\LayoutResolver;
 use ICanBoogie\View\View;
+use ICanBoogie\View\ViewConfigurator;
 use ICanBoogie\View\ViewProvider;
 
 use function ICanBoogie\emit;
@@ -19,12 +21,28 @@ final class Basic implements ViewProvider
     ) {
     }
 
-    public function view(object $controller): View
-    {
-        return new View(
+    public function view(
+        object $controller,
+        mixed $content = null,
+        ?array $locals = null,
+        ?Closure $configure = null,
+    ): View {
+        $view = new View(
             $this->renderer,
             fn(View $view, Request $request) => $this->prepare($view, $request, $controller),
         );
+
+        if ($content !== null) {
+            $view->content = $content;
+        }
+        if ($locals !== null) {
+            $view->assign($locals);
+        }
+        if ($configure !== null) {
+            $configure(new ViewConfigurator($view));
+        }
+
+        return $view;
     }
 
     private function prepare(View $view, Request $request, object $controller): void

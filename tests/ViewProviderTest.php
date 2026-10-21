@@ -6,12 +6,11 @@ use ICanBoogie\HTTP\Request;
 use ICanBoogie\Routing\IntoResponse;
 use ICanBoogie\Routing\Route;
 use ICanBoogie\View\LayoutResolver;
-use ICanBoogie\View\View;
+use ICanBoogie\View\ViewConfigurator;
 use ICanBoogie\View\ViewProvider;
 use PHPUnit\Framework\TestCase;
-use Test\ICanBoogie\View\Acme\SampleController;
 
-final class ViewTraitTest extends TestCase
+final class ViewProviderTest extends TestCase
 {
     private ViewProvider $view_provider;
 
@@ -32,47 +31,41 @@ final class ViewTraitTest extends TestCase
 
     public function test_view(): void
     {
-        $controller = new class ($this->view_provider) extends SampleController {
-            public function show(): View
-            {
-                return $this->view("MADONNA", template: 'mytemplate', layout: 'mylayout', locals: [
-                    "a" => "a"
-                ]);
-            }
-        };
+        $actual = $this->view_provider->view(
+            $this,
+            "MADONNA",
+            locals: [ "a" => "a" ],
+        );
 
-        $view = $controller->show();
-
-        $this->assertInstanceOf(IntoResponse::class, $view);
-        $this->assertSame("MADONNA", $view->content);
-        $this->assertSame("mytemplate", $view->template);
-        $this->assertSame("mylayout", $view->layout);
-        $this->assertSame([ "a" => "a" ], $view->locals);
+        $this->assertSame("MADONNA", $actual->content);
+        $this->assertNull($actual->template);
+        $this->assertNull($actual->layout);
+        $this->assertSame([ "a" => "a" ], $actual->locals);
     }
 
-    public function test_content_type(): void
+    public function test_configure(): void
     {
         $request = Request::from('/');
         $request->context->add(new Route('/', 'json'));
 
-        $view = $this->view_provider->view($this);
-        $this->assertSame(
-            'text/html',
-            $view->into_response($request)->headers->content_type->type
+        $actual = $this->view_provider->view(
+            $this,
+            locals: [ "a" => "a" ],
+            configure: fn(ViewConfigurator $c) => $c
+                ->template('json')
+                ->layout('custom')
+                ->content_type('application/rss+xml; charset=utf-8')
+                ->decorate_with('decorator'),
         );
 
-        $controller = new class ($this->view_provider) extends SampleController {
-            public function feed(): View
-            {
-                return $this->view(template: 'json', content_type: 'application/rss+xml; charset=utf-8');
-            }
-        };
+        $this->assertSame('json', $actual->template);
+        $this->assertSame('custom', $actual->layout);
 
-        $view = $controller->feed();
-        $this->assertSame('application/rss+xml; charset=utf-8', $view->content_type);
+        $this->assertSame('application/rss+xml; charset=utf-8', $actual->content_type);
+        $this->assertSame('a', $actual['a']);
         $this->assertSame(
             'application/rss+xml',
-            $view->into_response($request)->headers->content_type->type
+            $actual->into_response($request)->headers->content_type->type
         );
     }
 

@@ -2,6 +2,8 @@
 
 namespace ICanBoogie\View;
 
+use Closure;
+
 interface ViewProvider
 {
     /**
@@ -9,6 +11,16 @@ interface ViewProvider
      *
      * The template and layout are resolved from the route when the view is turned into a response,
      * unless they were set.
+     *
+     * @param array<string, mixed>|null $locals
+     * @param (Closure(ViewConfigurator): mixed)|null $configure
+     *     Configures the view, after the other arguments were applied. The return value is ignored,
+     *     which allows arrow functions.
      */
-    public function view(object $controller): View;
+    public function view(
+        object $controller,
+        mixed $content = null,
+        ?array $locals = null,
+        ?Closure $configure = null,
+    ): View;
 }

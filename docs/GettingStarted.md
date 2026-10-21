@@ -25,8 +25,8 @@ If you use the package with [ICanBoogie][], require [icanboogie/bind-view][] and
 
 ## Returning a view from an action
 
-The [ViewTrait][] adds a `view()` method to your controller, it creates a view for the controller with
-the provider found in its `view_provider` property.
+Inject the [ViewProvider][] in your controller and call `view()` with the controller, it creates a
+view for it.
 
 ```php
 <?php
@@ -34,14 +34,11 @@ the provider found in its `view_provider` property.
 namespace App\Articles;
 
 use ICanBoogie\Routing\Attribute\Get;
-use ICanBoogie\View\ViewTrait;
 use ICanBoogie\View\View;
 use ICanBoogie\View\ViewProvider;
 
 final class ArticleController
 {
-    use ViewTrait;
-
     public function __construct(
         private readonly ViewProvider $view_provider,
         private readonly ArticleRepository $articles,
@@ -51,7 +48,8 @@ final class ArticleController
     #[Get('/articles')]
     public function list(): View
     {
-        return $this->view(
+        return $this->view_provider->view(
+            $this,
             content: $this->articles->latest(10),
             locals: [ 'title' => "Last ten articles" ],
         );
@@ -64,8 +62,11 @@ template and the layout are resolved later, when the router turns the view into 
 the route that matched the request. In this example, the template is `articles/list`, see
 [Templates and layouts](TemplatesAndLayouts.md).
 
-`view()` accepts `content`, `template`, `layout`, `locals`, and `content_type`, which are all
-optional. Without the trait you can use the provider directly:
+`view()` accepts `content`, `locals`, and `configure`, which are all optional. `configure` is a
+closure that receives a [ViewConfigurator][] after the other arguments were applied. Its chainable
+`template()`, `layout()`, `content_type()`, and `decorate_with()` methods fit in an arrow function:
+`configure: fn(ViewConfigurator $c) => $c->template('articles/overview')->layout('admin')`. You can
+also alter the view yourself:
 
 ```php
 <?php
@@ -105,7 +106,7 @@ the template must be set, because there is no route to resolve it from.
 
 [View]: ../lib/View.php
 [ViewProvider]: ../lib/ViewProvider.php
-[ViewTrait]: ../lib/ViewTrait.php
+[ViewConfigurator]: ../lib/ViewConfigurator.php
 [IntoResponse]: https://github.com/ICanBoogie/Routing/blob/master/lib/IntoResponse.php
 [stateless controller]: https://github.com/ICanBoogie/Routing/blob/master/docs/StatelessControllers.md
 [icanboogie/render]: https://github.com/ICanBoogie/Render
