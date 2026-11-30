@@ -59,7 +59,7 @@ final class ArticleController
 
 The controller doesn't know about the request, and neither does the view when it is created. The
 template and the layout are resolved later, when the router turns the view into a response, from
-the route that matched the request. In this example, the template is `articles/list`, see
+the route that matched the request. In this example, the template is `article/list`, see
 [Templates and layouts](TemplatesAndLayouts.md).
 
 `view()` accepts `content`, `locals`, and `configure`, which are all optional. `configure` is a
@@ -94,7 +94,7 @@ use ICanBoogie\HTTP\Request;
 use ICanBoogie\Routing\Route;
 
 $request = Request::from('/articles');
-$request->context->add(new Route('/articles', 'articles:list'));
+$request->context->add(new Route('/articles', 'article:list'));
 
 $response = $view->into_response($request);
 ```
