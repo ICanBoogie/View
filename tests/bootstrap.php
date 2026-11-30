@@ -12,11 +12,9 @@ require __DIR__ . '/../vendor/autoload.php';
 # Building the tiniest fake app for Controller
 #
 
-EventCollectionProvider::define(function () {
-    static $collection;
+$events = new EventCollection();
 
-    return $collection ??= new EventCollection();
-});
+EventCollectionProvider::define(fn(): EventCollection => $events);
 
 function get_renderer(): Render\Renderer
 {
