@@ -93,6 +93,32 @@ final class ViewTest extends TestCase
         $this->assertEquals($expected, $view->render());
     }
 
+    public function test_first_decorator_is_the_outermost(): void
+    {
+        $view = $this->makeSUT();
+        $view->content = 'content';
+        $view->decorate_with('wrapper');
+        $view->decorate_with('decorator');
+
+        $actual = $view->render();
+
+        $this->assertSame("<WRAPPER><DECORATED>content</DECORATED>\n</WRAPPER>\n", $actual);
+    }
+
+    public function test_decorators_receive_the_locals(): void
+    {
+        $view = $this->makeSUT();
+        $view->content = 'content';
+        $view['name'] = 'Madonna';
+        $view->decorate_with('sections-decorator');
+
+        $expected = "decorator name: Madonna\ndecorator actions: \ncontent";
+
+        $actual = $view->render();
+
+        $this->assertSame($expected, $actual);
+    }
+
     public function test_partial(): void
     {
         $content = new class () {

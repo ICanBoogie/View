@@ -55,13 +55,14 @@ public function dashboard(): View
 
 ## Decorators
 
-A view can be decorated with additional layouts, applied in order after the layout:
+A view can be decorated with additional layouts, applied after the layout. The first decorator added
+is the outermost:
 
 ```php
 <?php
 
-$view->decorate_with('sidebar');
-$view->decorate_with('document');
+$view->decorate_with('document'); // wraps `sidebar`
+$view->decorate_with('sidebar'); // wraps the layout
 ```
 
 
@@ -76,3 +77,56 @@ partial, as the `view` local.
 
 echo $view->partial('articles/overview', $article, [ 'show_author' => false ]);
 ```
+
+
+
+## Sections
+
+Sections let a template give content to the templates rendered after it, such as its layout. The
+variables a template defines are not available to its layout, use a section instead.
+
+Sections are for content that templates produce, usually markup. A value known before the view is
+rendered, such as the title of a page, should be a local: the template, the layout, and the
+decorators all receive it.
+
+A section is written with `section_set()`, which replaces its content, or `section_append()`, which
+adds to it. The content is either a string, or a closure that echoes it:
+
+```php
+<?php // templates/articles/show.phtml ?>
+
+<?php $view->section_set('sidebar', $view->partial('articles/related', $content->related)) ?>
+
+<?php $view->section_append('page_actions', function () use ($content) { ?>
+    <a href="<?= htmlspecialchars($content->edit_url) ?>">Edit</a>
+<?php }) ?>
+```
+
+> [!WARNING]
+> A string is inserted as is, it is up to you to escape it.
+
+A closure must echo the content. `SectionClosureReturnedValue` is thrown if it returns a value, as
+`fn() => $view->partial('navigation')` would. Pass the string itself instead.
+
+`section_get()` returns the content of a section, or `null` if it was never written. `section_has()`
+tells whether it was written, even with an empty string.
+
+```php
+<?php // templates/@page.phtml ?>
+
+<aside><?= $view->section_get('sidebar') ?? $view->partial('navigation') ?></aside>
+
+<?php if ($view->section_has('page_actions')) { ?>
+    <nav><?= $view->section_get('page_actions') ?></nav>
+<?php } ?>
+
+<?= $content ?>
+```
+
+Sections can only be read by what is rendered after they are written: first the template, then the
+layout, then the decorators, from the innermost to the outermost. Define a default where the section
+is read, with `??`, because a `section_set()` in the layout would replace what the template wrote.
+
+Sections belong to a view. Its template, layout, decorators, and partials share them, but another
+view rendered by one of these templates has its own. What is written while a view is rendered is
+discarded afterwards, while sections written before, by an event hook for instance, are kept.

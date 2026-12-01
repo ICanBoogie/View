@@ -16,8 +16,11 @@ use Stringable;
 use function array_key_exists;
 use function array_merge;
 use function array_reverse;
-use function assert;
 use function is_string;
+use function ob_end_clean;
+use function ob_get_contents;
+use function ob_get_level;
+use function ob_start;
 
 /**
  * A view.
@@ -162,47 +165,140 @@ class View implements ArrayAccess, JsonSerializable, Stringable, IntoResponse
     private array $decorators = [];
 
     /**
-     * Add a template to decorate the content with.
+     * Add a template to decorate the content with. The first template added is the outermost.
      */
     public function decorate_with(string $template): void
     {
         $this->decorators[] = $template;
     }
 
-    private function decorate(mixed $content): string
+    /**
+     * @param array<string, mixed> $locals
+     */
+    private function decorate(string $content, array $locals): string
     {
         $decorators = array_reverse($this->decorators);
 
         foreach ($decorators as $template) {
             $content = $this->renderer->render(
                 $content,
-                new RenderOptions(layout: $template)
+                new RenderOptions(layout: $template, locals: $locals)
             );
         }
-
-        assert(is_string($content));
 
         return $content;
     }
 
     /**
+     * Content that templates provide to the templates rendered after them.
+     *
+     * @var array<string, string>
+     */
+    private array $sections = [];
+
+    /**
+     * Sets the content of a section, replacing any previous content.
+     *
+     * @param (Closure(): mixed)|string $content
+     *     Either the content, inserted as is, without escaping, or a closure that echoes it.
+     *
+     * @throws SectionClosureReturnedValue if the closure returns a value.
+     */
+    public function section_set(string $name, Closure|string $content): void
+    {
+        $this->sections[$name] = $this->resolve_section_content($name, $content);
+    }
+
+    /**
+     * Appends content to a section, which is created if needed.
+     *
+     * @param (Closure(): mixed)|string $content
+     *     Either the content, inserted as is, without escaping, or a closure that echoes it.
+     *
+     * @throws SectionClosureReturnedValue if the closure returns a value.
+     */
+    public function section_append(string $name, Closure|string $content): void
+    {
+        // Resolved first, because a closure may itself append to the section.
+        $appended = $this->resolve_section_content($name, $content);
+
+        $this->sections[$name] = ($this->sections[$name] ?? '') . $appended;
+    }
+
+    /**
+     * Whether a section was written, even with an empty string.
+     */
+    public function section_has(string $name): bool
+    {
+        return array_key_exists($name, $this->sections);
+    }
+
+    /**
+     * Returns the content of a section, or `null` if it was never written.
+     */
+    public function section_get(string $name): ?string
+    {
+        return $this->sections[$name] ?? null;
+    }
+
+    /**
+     * @param (Closure(): mixed)|string $content
+     */
+    private function resolve_section_content(string $name, Closure|string $content): string
+    {
+        if (is_string($content)) {
+            return $content;
+        }
+
+        $level = ob_get_level();
+        ob_start();
+
+        try {
+            $returned = $content();
+            $output = (string) ob_get_contents();
+        } finally {
+            // The closure may have failed with buffers of its own still open.
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+        }
+
+        if ($returned !== null) {
+            throw new SectionClosureReturnedValue($name);
+        }
+
+        return $output;
+    }
+
+    /**
      * Render the content with template, layout, and decorators.
+     *
+     * Sections written while rendering are discarded afterwards, so that the view can be rendered
+     * again.
      */
     public function render(): string
     {
-        return $this->decorate(
-            $this->renderer->render(
-                $this->content,
-                new RenderOptions(
-                    template: $this->template,
-                    layout: $this->layout,
-                    locals: [
-                        self::LOCAL_CONTENT => $this->content,
-                        self::LOCAL_VIEW => $this,
-                    ] + $this->locals,
-                )
-            )
-        );
+        $sections = $this->sections;
+        $locals = [
+            self::LOCAL_CONTENT => $this->content,
+            self::LOCAL_VIEW => $this,
+        ] + $this->locals;
+
+        try {
+            return $this->decorate(
+                $this->renderer->render(
+                    $this->content,
+                    new RenderOptions(
+                        template: $this->template,
+                        layout: $this->layout,
+                        locals: $locals,
+                    )
+                ),
+                $locals,
+            );
+        } finally {
+            $this->sections = $sections;
+        }
     }
 
     /**

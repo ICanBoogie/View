@@ -1,0 +1,15 @@
+<?php
+
+/**
+ * @var \ICanBoogie\View\View $view
+ * @var string $name
+ */
+
+$view->section_set('sidebar', $name);
+$view->section_append('actions', function (): void {
+    echo 'edit,';
+});
+
+echo $view->partial('sections/delete');
+?>
+body
