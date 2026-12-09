@@ -39,11 +39,15 @@ class View implements ArrayAccess, JsonSerializable, Stringable, IntoResponse
 
     /**
      * The name of the template that should render the content.
+     *
+     * @see ViewConfigurator::template() To set it from the `configure` argument of `ViewProvider::view()`.
      */
     public ?string $template = null;
 
     /**
      * The name of the layout that should decorate the content.
+     *
+     * @see ViewConfigurator::layout() To set it from the `configure` argument of `ViewProvider::view()`.
      */
     public ?string $layout = null;
 

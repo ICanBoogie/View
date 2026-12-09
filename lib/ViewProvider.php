@@ -16,6 +16,9 @@ interface ViewProvider
      * @param (Closure(ViewConfigurator): mixed)|null $configure
      *     Configures the view, after the other arguments were applied. The return value is ignored,
      *     which allows arrow functions.
+     *
+     * @see ViewConfigurator
+     * @link ../docs/TemplatesAndLayouts.md
      */
     public function view(
         object $controller,

@@ -14,6 +14,8 @@ PHP 8.4+
 - `ViewProvider::view()` accepts optional `content`, `locals`, and `configure` arguments. `configure` is a closure that receives a `ViewConfigurator`, which provides chainable `template()`, `layout()`, `content_type()`, and `decorate_with()` methods.
 - `View\AlterEvent` is sent by the controller that created the view, so that hooks can target specific controllers.
 - Added documentation in `docs/`.
+- `ViewConfigurator`, `View::$template`, `View::$layout`, and `ViewProvider::view()` document how to choose a template
+  or a layout per request with the `configure` argument.
 - Templates can give content to the templates rendered after them, such as their layout, with
   sections: `View::section_set()`, `section_append()`, `section_has()`, and `section_get()`.
 
